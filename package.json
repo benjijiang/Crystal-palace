@@ -1,0 +1,29 @@
+{
+  "name": "ui-playground",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal website shaped like a living digital studio: a place to introduce the person behind the work, collect projects and notes, and explore delightful interfaces. The “UI Crystal Palace” is not a separate demo gallery; it is the experimental wing of the same personal space.",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "dependencies": {
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "prettier": "^3.9.5",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.3"
+  }
+}
