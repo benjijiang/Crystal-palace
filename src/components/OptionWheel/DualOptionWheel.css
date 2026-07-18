@@ -9,6 +9,7 @@
   --wheel-center-x: -5rem;
   --inner-radius: 23rem;
   --outer-radius: 27rem;
+  --outer-active-font-size: clamp(0.94rem, 1.8vw, 1.88rem);
 }
 
 .wheel-region {
@@ -111,11 +112,11 @@
 
 .wheel-region--inner .wheel-option a {
   margin-left: auto;
-  font-size: clamp(2.35rem, 4.4vw, 4.75rem);
+  font-size: calc(var(--outer-active-font-size) + 8pt);
 }
 
 .wheel-region--outer .wheel-option a {
-  font-size: clamp(1.25rem, 2.4vw, 2.5rem);
+  font-size: var(--outer-active-font-size);
 }
 
 .wheel-option[data-selected="true"] a {
@@ -254,8 +255,8 @@
 }
 
 @media (max-width: 44rem) {
-  .wheel-region--inner .wheel-option a {
-    font-size: clamp(1.55rem, 7vw, 2.15rem);
+  .dual-wheel {
+    --outer-active-font-size: clamp(0.74rem, 3.3vw, 1.04rem);
   }
 
   .wheel-region--outer .wheel-option,
@@ -265,7 +266,6 @@
 
   .wheel-region--outer .wheel-option a {
     overflow: hidden;
-    font-size: clamp(0.98rem, 4.4vw, 1.38rem);
     text-overflow: ellipsis;
   }
 

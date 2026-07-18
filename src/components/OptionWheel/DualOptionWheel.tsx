@@ -48,6 +48,7 @@ interface WheelRegionProps {
 
 const TRANSITION_DURATION = 720;
 const IDLE_DELAY = 1000;
+const IDLE_BOUNDARY_PADDING = 25;
 
 interface WheelGeometry {
   centerX: number;
@@ -59,22 +60,22 @@ function getWheelGeometry(): WheelGeometry {
   const viewportWidth = window.innerWidth;
 
   if (viewportWidth <= 704) {
-    const innerRadius = Math.max(188, Math.min(214, viewportWidth * 0.52));
+    const innerRadius = Math.max(370, Math.min(429, viewportWidth * 1.023));
     return {
-      centerX: -36,
+      centerX: -280,
       innerRadius,
-      outerRadius: innerRadius + Math.max(26, viewportWidth * 0.07),
+      outerRadius: innerRadius + Math.max(24, viewportWidth * 0.058),
     };
   }
 
-  const centerX = -Math.min(80, viewportWidth * 0.055);
-  const innerRadius = Math.max(260, Math.min(370, viewportWidth * 0.26));
+  const centerX = -Math.min(480, viewportWidth * 0.3);
+  const innerRadius = Math.max(528, Math.min(792, viewportWidth * 0.495));
 
   return {
     centerX,
     innerRadius,
     outerRadius:
-      innerRadius + Math.max(48, Math.min(68, viewportWidth * 0.045)),
+      innerRadius + Math.max(42, Math.min(60, viewportWidth * 0.036)),
   };
 }
 
@@ -112,17 +113,6 @@ function useCompactNavigation() {
   return compact;
 }
 
-function eventOccurredInWheel(event: Event) {
-  return event
-    .composedPath()
-    .some(
-      (target) =>
-        target instanceof Element &&
-        (target.matches("[data-wheel-zone]") ||
-          target.matches("[data-wheel-trigger]")),
-    );
-}
-
 function WheelRegion({
   label,
   layer,
@@ -152,10 +142,10 @@ function WheelRegion({
     mode,
     enabled,
     reducedMotion,
-    rowHeight: compact ? (isInner ? 54 : 46) : isInner ? 78 : 60,
+    rowHeight: compact ? (isInner ? 44 : 38) : isInner ? 60 : 48,
     idleRowHeight: compact ? 42 : 44,
     radius,
-    tilt: compact ? (isInner ? 14 : 11) : isInner ? 11 : 8.5,
+    tilt: compact ? (isInner ? 7.4 : 6.3) : isInner ? 5.8 : 5.2,
     curve: 1,
     blur: isInner ? 1.45 : 1.15,
     fade: isInner ? 0.2 : 0.23,
@@ -318,8 +308,7 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
   );
 
   const scheduleIdle = useCallback(() => {
-    clearIdleTimer();
-    if (modeRef.current !== "active") return;
+    if (modeRef.current !== "active" || idleTimerRef.current) return;
 
     idleTimerRef.current = setTimeout(() => {
       changeMode("idle");
@@ -337,21 +326,32 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
   }, [clearIdleTimer]);
 
   useEffect(() => {
-    scheduleIdle();
+    const idleBoundaryX =
+      geometry.centerX + geometry.outerRadius + IDLE_BOUNDARY_PADDING;
+
+    const handleDocumentPointerMove = (event: globalThis.PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+
+      if (event.clientX > idleBoundaryX) {
+        scheduleIdle();
+      } else {
+        activateWheel();
+      }
+    };
 
     const handleOutsidePointerDown = (event: globalThis.PointerEvent) => {
-      if (!eventOccurredInWheel(event)) changeMode("idle");
+      if (event.clientX > idleBoundaryX) changeMode("idle");
     };
 
     const handleDocumentWheel = (event: WheelEvent) => {
-      if (eventOccurredInWheel(event)) return;
-      scheduleIdle();
+      if (event.clientX > idleBoundaryX) scheduleIdle();
     };
 
     const handleVisibilityChange = () => {
       if (document.hidden) changeMode("idle");
     };
 
+    document.addEventListener("pointermove", handleDocumentPointerMove, true);
     document.addEventListener("pointerdown", handleOutsidePointerDown, true);
     document.addEventListener("wheel", handleDocumentWheel, {
       capture: true,
@@ -360,6 +360,11 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      document.removeEventListener(
+        "pointermove",
+        handleDocumentPointerMove,
+        true,
+      );
       document.removeEventListener(
         "pointerdown",
         handleOutsidePointerDown,
@@ -372,7 +377,14 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
         clearTimeout(transitionTimerRef.current);
       }
     };
-  }, [changeMode, clearIdleTimer, scheduleIdle]);
+  }, [
+    activateWheel,
+    changeMode,
+    clearIdleTimer,
+    geometry.centerX,
+    geometry.outerRadius,
+    scheduleIdle,
+  ]);
 
   const handleSectionChange = useCallback(
     (index: number) => {
