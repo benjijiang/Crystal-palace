@@ -1,4 +1,5 @@
 import DualOptionWheel from "./components/OptionWheel/DualOptionWheel";
+import PageContent from "./components/PageContent/PageContent";
 import { navigationSections } from "./data/navigation";
 
 function App() {
@@ -11,8 +12,8 @@ function App() {
       </header>
 
       <main className="navigation-stage">
-        <h1 className="sr-only">Personal studio navigation</h1>
         <DualOptionWheel sections={navigationSections} />
+        <PageContent sections={navigationSections} />
       </main>
 
       <p className="interaction-hint" aria-hidden="true">

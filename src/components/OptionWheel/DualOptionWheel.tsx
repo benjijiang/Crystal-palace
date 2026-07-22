@@ -56,6 +56,24 @@ interface WheelGeometry {
   outerRadius: number;
 }
 
+function getRouteSelection(sections: NavigationSection[]) {
+  const [sectionId, itemId] = window.location.hash
+    .replace(/^#\/?/, "")
+    .split("/");
+  const sectionIndex = sections.findIndex(
+    (section) => section.id === sectionId,
+  );
+  const activeSection = sections[sectionIndex];
+  const itemIndex = activeSection?.items.findIndex(
+    (item) => item.id === itemId,
+  );
+
+  return {
+    sectionIndex: sectionIndex >= 0 ? sectionIndex : 0,
+    itemIndex: itemIndex !== undefined && itemIndex >= 0 ? itemIndex : 0,
+  };
+}
+
 function getWheelGeometry(): WheelGeometry {
   const viewportWidth = window.innerWidth;
 
@@ -226,10 +244,20 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
   const reducedMotion = usePrefersReducedMotion();
   const compact = useCompactNavigation();
   const [geometry, setGeometry] = useState(getWheelGeometry);
-  const [sectionIndex, setSectionIndex] = useState(0);
+  const [sectionIndex, setSectionIndex] = useState(
+    () => getRouteSelection(sections).sectionIndex,
+  );
   const [subsectionIndexes, setSubsectionIndexes] = useState<
     Record<string, number>
-  >(() => Object.fromEntries(sections.map((section) => [section.id, 0])));
+  >(() => {
+    const route = getRouteSelection(sections);
+    const indexes = Object.fromEntries(
+      sections.map((section) => [section.id, 0]),
+    );
+    const activeSection = sections[route.sectionIndex];
+    if (activeSection) indexes[activeSection.id] = route.itemIndex;
+    return indexes;
+  });
   const [mode, setMode] = useState<WheelMode>("active");
   const [transitioning, setTransitioning] = useState(false);
 
@@ -253,6 +281,24 @@ function DualOptionWheel({ sections }: DualOptionWheelProps) {
       if (frame !== null) cancelAnimationFrame(frame);
     };
   }, []);
+
+  useEffect(() => {
+    const syncSelectionToRoute = () => {
+      const route = getRouteSelection(sections);
+      const activeSection = sections[route.sectionIndex];
+
+      setSectionIndex(route.sectionIndex);
+      if (activeSection) {
+        setSubsectionIndexes((current) => ({
+          ...current,
+          [activeSection.id]: route.itemIndex,
+        }));
+      }
+    };
+
+    window.addEventListener("hashchange", syncSelectionToRoute);
+    return () => window.removeEventListener("hashchange", syncSelectionToRoute);
+  }, [sections]);
 
   const currentSection = sections[sectionIndex] ?? sections[0];
   const subsectionIndex = currentSection
